@@ -1,9 +1,11 @@
 #pragma once
 
-#include "FileInfo.h"
+#include "FileLineInfo.h"
 
 #include <filesystem>
 #include <ostream>
+#include <string>
+#include <vector>
 
 struct FileCoverageV2
 {
@@ -21,6 +23,12 @@ struct FileCoverageV2
   FileCoverageV2(size_t nbLines = 0);
 
   LineArray::value_type encodeLine(bool isCode, const FileLineInfo& line);
+
+  /// <summary>
+  /// Compute from scratch the line stats.
+  /// Warning: Nb code lines can variate too if template (don't produce code line if not used)
+  ///          Maybe compilation option are badly choose by user ?
+  /// </summary>
   void updateStats();
   bool merge(const FileCoverageV2& other);
 

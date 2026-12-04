@@ -61,10 +61,11 @@ struct CoverageRunner
   /// </summary>
   static SourceManager _sources;
 
-  CoverageRunner(const RuntimeOptions& opts) : options(opts),
+  CoverageRunner(RuntimeOptions& opts) : options(opts),
+    notifications(opts),
     debugInfoAvailable(false),
     debuggerPresentPatched(false),
-    coverageContext(opts.Executable),
+    coverageContext(opts),
     profileInfo()
   {
     // Initialize static data
@@ -79,6 +80,20 @@ struct CoverageRunner
     const auto result = _sources.searchFromCodePath(lineInfo, *info->fileInfo, filepath);
     if (result.isFound)
     {
+      // Try to find if file exists (and can be covered)
+      auto file = std::string(lineInfo->FileName);
+      if (!std::filesystem::exists(file))
+      {
+#ifndef NDEBUG
+        if (RuntimeOptionsSingleton::Instance().isAtLeastLevel(VerboseLevel::Error))
+        {
+          std::cerr << std::format("Impossible to find file : {0}", file) << std::endl;
+        }
+#endif
+        // Need to continue to not lost coverage
+        // return FALSE;
+      }
+
       PVOID addr = reinterpret_cast<PVOID>(lineInfo->Address);
       auto it = info->breakpointsToSet.find(addr);
       if (it == info->breakpointsToSet.end())
@@ -107,6 +122,7 @@ struct CoverageRunner
       {
         std::cerr << std::format("Impossible to find file : {0}", lineInfo->FileName) << std::endl;
       }
+      // The exclude file doesn't create coverage
       return FALSE;
     }
 
@@ -375,10 +391,10 @@ struct CoverageRunner
 
     switch (options.ExportFormat)
     {
-    case RuntimeOptions::Native:     cmd += " -format native"; break;
-    case RuntimeOptions::NativeV2:   cmd += " -format nativeV2"; break;
-    case RuntimeOptions::Cobertura:  cmd += " -format cobertura"; break;
-    case RuntimeOptions::Clover:     cmd += " -format clover"; break;
+    case RuntimeOptions::ExportFormatType::Native:     cmd += " -format native"; break;
+    case RuntimeOptions::ExportFormatType::NativeV2:   cmd += " -format nativeV2"; break;
+    case RuntimeOptions::ExportFormatType::Cobertura:  cmd += " -format cobertura"; break;
+    case RuntimeOptions::ExportFormatType::Clover:     cmd += " -format clover"; break;
     }
 
     if (options.UseStaticCodeAnalysis)
@@ -634,7 +650,7 @@ struct CoverageRunner
           IMAGEHLP_SYMBOL img;
 #endif
 
-          if (SymGetSymFromName(proc->Handle, "PassToCPPCoverage", &img) && (coverageContext.filename == filename))
+          if (SymGetSymFromName(proc->Handle, "PassToCPPCoverage", &img) && (coverageContext.GetFilename() == filename))
           {
             auto size = ReachabilityAnalysis::FirstInstructionSize(proc->Handle, img.Address);
 

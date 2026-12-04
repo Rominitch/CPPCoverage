@@ -1,4 +1,5 @@
 #include "CppUnitTest.h"
+#include <SDKDDKVer.h>
 
 #include "FileCoverageV2.h"
 
@@ -6,6 +7,10 @@
 #	define NOMINMAX
 #	include <Windows.h>
 #endif
+
+#pragma warning(disable: 4091)
+#include <DbgHelp.h>
+#pragma warning(default: 4091)
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -36,9 +41,9 @@ namespace TestNativeV2
 			coverage._code = { 0, 0, c, c, c | p | 1, c | 10000, c | 3000, 0, c | p | 1 };
 			coverage.updateStats();
 
-			Assert::AreEqual(9ull, coverage._nbLinesFile);
-			Assert::AreEqual(6ull, coverage._nbLinesCode);
-			Assert::AreEqual(4ull, coverage._nbLinesCovered);
+			Assert::AreEqual<size_t>(9, coverage._nbLinesFile);
+			Assert::AreEqual<size_t>(6, coverage._nbLinesCode);
+			Assert::AreEqual<size_t>(4, coverage._nbLinesCovered);
 
 			static constexpr char EXPECT_STREAM[] =
 				"		<file path=\"filename\" md5=\"0123456789ABCDEFGHIJKLMNOPQRSTUV\">\n"
